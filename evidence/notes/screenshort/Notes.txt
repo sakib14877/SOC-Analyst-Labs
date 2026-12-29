@@ -1,0 +1,102 @@
+# PCAP Investigation – Investigation Findings
+
+**Lab:** BTLO Port Scan Investigation  
+**Evidence:** BTLOPortScan.pcap  
+**Platform:** Kali Linux  
+**Tools:** Wireshark, TShark  
+**Investigation Type:** Network Traffic Analysis
+
+---
+
+## 1. Network Information
+
+| Indicator | Finding |
+|---|---|
+| Attacker IP | 10.251.96.4 |
+| Target IP | 10.251.96.5 |
+| Unique TCP destination ports | 1024 |
+| Open/Responsive ports | 22, 80 |
+| Unique RST response ports | 1022 |
+| Scan type | TCP SYN Scan |
+
+## 2. Reconnaissance Tools
+
+Identified through HTTP User-Agent analysis:
+
+- **SQLmap 1.4.7:** Used for automated SQL injection testing.
+- **Gobuster 3.0.1:** Used for web directory and file discovery.
+- **Firefox 68.0:** Browser User-Agent.
+
+## 3. Web Shell Upload
+
+| Indicator | Finding |
+|---|---|
+| Upload endpoint | /upload.php |
+| HTTP method | POST |
+| Content type | multipart/form-data |
+| Uploaded file | dbfunctions.php |
+| File location | /uploads/dbfunctions.php |
+
+**Evidence:**
+- Frame 16102: POST /upload.php
+- Frame 16121: GET /uploads/dbfunctions.php
+
+## 4. Command Execution
+
+The uploaded PHP file was accessed using the `cmd` parameter.
+
+Observed requests:
+
+```text
+/uploads/dbfunctions.php?cmd=id
+/uploads/dbfunctions.php?cmd=whoami
+```
+
+**First observed command:** `id`
+
+**Second observed command:** `whoami`
+
+## 5. Reverse Shell Analysis
+
+A Python socket command was observed in frame 16201.
+
+| Indicator | Finding |
+|---|---|
+| Connection type | Reverse Shell |
+| Protocol | TCP |
+| Destination IP | 10.251.96.4 |
+| Destination port | 4422 |
+| Method | Python socket |
+
+The command indicates an attempt to establish an outbound connection from the target to the suspected attacker.
+
+## 6. Important TCP Streams
+
+| Stream | Purpose |
+|---|---|
+| 1100 | SQLmap HTTP request |
+| 1270 | PHP file upload |
+| 1276 | Reverse shell command request |
+
+## 7. Investigation Conclusion
+
+The PCAP analysis identified suspicious network activity involving TCP SYN scanning, web reconnaissance, PHP file upload, command execution attempts, and a Python-based reverse shell connection attempt.
+
+The findings are consistent with a multi-stage web application compromise attempt.
+
+Further server-side and endpoint log analysis would be required to confirm the full impact and successful establishment of the reverse shell.
+
+## 8. Skills Practiced
+
+- PCAP Investigation
+- TCP SYN Scan Detection
+- HTTP Traffic Analysis
+- User-Agent Analysis
+- Web Shell Detection
+- Command Execution Investigation
+- Reverse Shell Analysis
+- Wireshark and TShark
+
+---
+
+**Analyst Note:** Findings are based on observed packet-level evidence. A connection attempt does not independently prove successful remote access.
